@@ -22,7 +22,7 @@
   "AIで誤字脱字を確認": "Find typos with AI",
   "お使いのChatGPTプランの範囲で利用します。": "Runs on your own ChatGPT plan.",
   "別のアカウント": "Use another account",
-  "（Using ChatGPT plan）": "(Using ChatGPT plan)",
+  "（Using ChatGPT plan）": " (Using ChatGPT plan)",
   "サインアウト": "Sign out",
   "ご自身のAPIキーを使います。料金はキーの持ち主に請求されます。": "Uses your own API key. Usage is billed to the owner of the key.",
   "キーを取得": "Get a key",
