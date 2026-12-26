@@ -30,7 +30,7 @@
   "登録": "Save",
   "APIキー登録済み": "API key saved",
   "削除": "Delete",
-  "この論文の本文を、選んだAIのサービスへ送信します。査読中の原稿は、AIへの入力が禁じられていることがあります。投稿先の規定で認められていることを確認しました。": "The text of this paper will be sent to the AI service you chose. Entering a manuscript under review into an AI service may be prohibited. I have confirmed that the venue's policy allows it.",
+  "本文を選んだAIに送信します。投稿先の規定で、AIへの入力が認められていることを確認しました。": "The text will be sent to the AI you chose. I have confirmed that the venue allows this.",
   "閉じる": "Close",
   "確認を始める": "Start",
 

@@ -1,52 +1,34 @@
+<div align="center">
+
+<img src="app/icon.png" width="96" alt="">
+
 # PaperCheck
 
-論文PDFにマーカーとコメントを付け、コメント付きPDFとして出力する査読用アプリです。
+**査読を、もっと速く。**
+
+論文PDFに線を引いて、その場でコメント。
+
+<img src="docs/demo.gif" width="900" alt="本文と図にコメントを付け、画面を白黒で切り替える様子">
+
+</div>
+
+<table>
+<tr>
+<td width="50%" align="center"><b>AIが誤字を見つける</b><br><br><img src="docs/ai.png" alt="AIの候補を採用・却下する画面"></td>
+<td width="50%" align="center"><b>黒でも白でも、日本語でも英語でも</b><br><br><img src="docs/white.png" alt="白い画面と英語表示"></td>
+</tr>
+</table>
 
 ## インストール
 
+| | |
+|---|---|
+| **macOS** | `./app/build-mac.sh` |
+| **Windows** | `app\install-windows.bat` |
+| **Ubuntu** | `sh app/install-ubuntu.sh` |
+
 Python 3.8以降が必要です。
 
-| OS | 手順 |
-|---|---|
-| macOS | `./app/build-mac.sh` を実行し、できた `PaperCheck.app` を開く（先に `xcode-select --install` が必要） |
-| Windows | `app\install-windows.bat` を実行し、スタートメニューから開く |
-| Ubuntu | `sh app/install-ubuntu.sh` を実行し、アプリ一覧から開く |
+---
 
-WindowsとUbuntuでは、画面はブラウザで開きます。
-
-## 使い方
-
-1. PDFをドロップして開く
-2. 本文を選択し、「コメント」を押して（または `Enter`）書く。図や数式は「範囲を囲む」で指定する
-3. 右上のボタンで、日本語／英語と黒／白の配色を切り替える。黒でも図や写真は元の色で表示する
-4. 「PDF出力」で、コメント付きのPDFを保存する
-
-変更はホームの `PaperCheck` フォルダに自動保存されます。PDF自体は変更しません。出力したPDFのコメントは、AcrobatやプレビューなどのPDFソフトで読めます。
-
-## AIで誤字確認
-
-AIが誤字脱字の候補を挙げ、該当箇所に青いマーカーを付けます。候補ごとに「採用」か「却下」を選び、採用したものだけがコメントになります。各自のアカウントを使います。
-
-- **ChatGPT:** ログインして、ご自身のChatGPTプランで利用します。
-- **Claude:** ご自身のAPIキーを登録します（従量課金）。
-
-実行すると、論文の本文が選んだサービスへ送信されます。**査読中の原稿は、AIへの入力が禁じられていることがあります。投稿先の規定を必ず確認してください。** この機能を使わない限り、原稿は外部へ送信されません。
-
-## 個人データの保存場所
-
-すべて利用者のパソコンの中だけに保存され、このリポジトリには入りません。
-
-- **論文とコメント:** ホームの `PaperCheck` フォルダ
-- **AIのログイン情報とAPIキー:** `~/.config/papercheck/accounts.json`（Windowsは `%APPDATA%\papercheck`）
-
-誤ってリポジトリ内に置いた場合も、`.gitignore` でPDF、コメント、ログイン情報を除外します。
-
-## 免責事項
-
-本ソフトウェアは現状のまま、無保証で提供されます。使用によって生じたいかなる損害（データの消失、原稿の漏えい、AIの誤った指摘、AIサービスの料金などを含む）についても、開発者は責任を負いません。
-
-## ライセンス
-
-[MIT License](LICENSE)
-
-同梱のPDF.jsはApache License 2.0です。PDF.jsに含まれるフォントなどのライセンスは `static/vendor/pdfjs` にあります。
+<sub>[MIT License](LICENSE)・無保証。使用による損害について、開発者は責任を負いません。</sub>

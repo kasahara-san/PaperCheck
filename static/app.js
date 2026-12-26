@@ -14,6 +14,17 @@ async function api(path, options) {
   return data;
 }
 
+// 箱をそれぞれの希望の高さ（top）に置き、重なる分だけ上下にずらす。anchor番目は動かさない
+function stack(boxes, { min, max, gap, anchor = 0 }) {
+  const tops = boxes.map((box) => box.top);
+  for (let i = anchor - 1; i >= 0; i--) tops[i] = Math.min(tops[i], tops[i + 1] - boxes[i].height - gap);
+  for (let i = anchor + 1; i < tops.length; i++) tops[i] = Math.max(tops[i], tops[i - 1] + boxes[i - 1].height + gap);
+  // 下端と上端に収める
+  for (let i = tops.length - 1, end = max; i >= 0; end = tops[i] - gap, i--) tops[i] = Math.min(tops[i], end - boxes[i].height);
+  for (let i = 0, start = min; i < tops.length; start = tops[i] + boxes[i].height + gap, i++) tops[i] = Math.max(tops[i], start);
+  return tops;
+}
+
 let toastTimer;
 function toast(message, undo) {
   const [text, button] = $("#toast").children;
@@ -304,7 +315,7 @@ async function openEditor(name) {
     setAreaMode(false);
     renderComments();
     changed();
-    $(`#c-${id} textarea`).focus();
+    $(`#c-${id} textarea`).focus({ preventScroll: true });
   }
 
   $("#picker").onpointerdown = (e) => e.preventDefault(); // 本文の選択を保つ
@@ -380,10 +391,37 @@ async function openEditor(name) {
       .filter((c) => c.rects.some((r) => r.page === page && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h))
       .sort((a, b) => area(a) - area(b))[0];
     activate(hit?.id ?? null);
-    if (hit) $(`#c-${hit.id}`).scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   // -- コメント欄 --
+
+  // コメントを、紙面の該当箇所と同じ高さに並べる。選択中のコメントは必ず真横に来る
+  function arrange() {
+    if (!pageDiv(1)) return; // PDFの読み込み前
+    const origin = container.getBoundingClientRect().top - container.scrollTop;
+    const cards = [...$("#comments").children];
+    const boxes = review.comments.map((c, i) => {
+      const page = pageDiv(c.rects[0].page)?.getBoundingClientRect();
+      return { top: page ? page.top - origin + c.rects[0].y * page.height : 0, height: cards[i].offsetHeight };
+    });
+    const length = $("#viewer").offsetHeight;
+    const anchor = Math.max(0, review.comments.findIndex((c) => c.id === active));
+    const tops = stack(boxes, { min: $("#suggestions").offsetHeight + 10, max: length, gap: 8, anchor });
+    cards.forEach((card, i) => { card.style.transform = `translateY(${tops[i]}px)`; });
+    // 論文の終わりに収まらない分は、その先までスクロールできるようにする
+    const end = tops.length ? tops.at(-1) + boxes.at(-1).height + 10 : 0;
+    container.style.paddingBottom = `${Math.max(0, end - length)}px`;
+    follow();
+    $("#comments").style.visibility = "visible";
+  }
+
+  const follow = () => { $("#comments").style.transform = `translateY(${-container.scrollTop}px)`; };
+  container.addEventListener("scroll", follow);
+  $("aside").addEventListener("wheel", (e) => {
+    if (!e.ctrlKey) container.scrollBy(0, e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1));
+  }, { passive: true });
+  // 拡大縮小、入力、欄の幅の変更など、大きさが変わるたびに並べ直す
+  const sizes = new ResizeObserver(() => requestAnimationFrame(arrange));
 
   function fit(textarea) {
     textarea.style.height = "auto";
@@ -395,6 +433,7 @@ async function openEditor(name) {
     active = id;
     document.querySelectorAll(".card").forEach((card) => card.classList.toggle("active", card.id === `c-${id}`));
     redraw();
+    arrange();
   }
 
   function reveal(c) {
@@ -403,6 +442,15 @@ async function openEditor(name) {
     const div = pageDiv(page);
     const top = div.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
     container.scrollTo({ top: top + y * div.offsetHeight - container.clientHeight / 3 });
+  }
+
+  // 該当箇所が画面の外にあるときだけ、そこまで動かす
+  function show(c) {
+    activate(c.id);
+    const { page, y } = c.rects[0];
+    const box = pageDiv(page)?.getBoundingClientRect(), view = container.getBoundingClientRect();
+    const at = box && box.top + y * box.height;
+    if (box && (at < view.top || at > view.bottom - 40)) reveal(c);
   }
 
   function renderComments() {
@@ -431,7 +479,7 @@ async function openEditor(name) {
       const quote = el("blockquote", { title: t("この箇所へ移動") }, c.quote || t("（囲んだ範囲）"));
       quote.onclick = () => reveal(c);
       const text = el("textarea", { value: c.text, rows: 1, placeholder: t("コメント"), ariaLabel: t("コメント") });
-      text.onfocus = () => { if (c.suggested) reveal(c); else activate(c.id); };
+      text.onfocus = () => show(c);
       text.oninput = () => { c.text = text.value; fit(text); changed(); };
       const page = `p. ${c.rects[0].page}`;
       const card = el("article", { id: `c-${c.id}`, className: `card${c.suggested ? " suggested" : ""}${c.id === active ? " active" : ""}` });
@@ -440,7 +488,7 @@ async function openEditor(name) {
         const adopt = el("button", { className: "adopt", onclick: () => decide(true) }, t("採用"));
         card.append(el("div", {}, `${t("AIの候補")}　${page}`), quote, text, el("div", { className: "decide" }, t("コメントに追加しますか？"), reject, adopt));
       } else card.append(el("div", {}, page, remove), quote, text);
-      card.onclick = (e) => { if (!e.target.closest("button, textarea, blockquote")) reveal(c); };
+      card.onclick = (e) => { if (!e.target.closest("button, textarea, blockquote")) show(c); };
       return card;
     }));
     document.querySelectorAll(".card textarea").forEach(fit);
@@ -448,14 +496,15 @@ async function openEditor(name) {
     const waiting = review.comments.filter((c) => c.suggested).length;
     $("#suggestions").hidden = !waiting;
     $("#suggestions span").textContent = t("AIの候補が{n}件あります。採用したものだけがコメントになります。", { n: waiting });
+    sizes.disconnect();
+    for (const box of [$("#viewer"), $("#suggestions"), ...$("#comments").children]) sizes.observe(box);
+    arrange();
   }
 
   // 次に判断する候補を、紙面とコメント欄の両方で見せる
   function showSuggestion(from = 0) {
     const next = review.comments.slice(from).find((c) => c.suggested) ?? review.comments.find((c) => c.suggested);
-    if (!next) return;
-    reveal(next);
-    $(`#c-${next.id}`).scrollIntoView({ block: "center" });
+    if (next) reveal(next);
   }
   $("#suggestions button").onclick = () => showSuggestion();
 
@@ -486,7 +535,7 @@ async function openEditor(name) {
       const common = {
         pageIndex: number - 1, rect, rotation: 0, date: new Date(), user: "Reviewer",
         // ページをまたぐときは、最初のページにだけ本文を付ける
-        popup: index || !c.text.trim() ? null : { contents: c.text.trim(), rect: [rect[2], rect[3] - 100, rect[2] + 200, rect[3]] },
+        popup: index || !c.text.trim() ? null : { contents: c.text.trim() },
       };
       if (c.quote) {
         return {
@@ -507,6 +556,23 @@ async function openEditor(name) {
     }));
   }
 
+  // 開いたコメントの枠を、該当箇所と同じ高さでページの右端に、重ならないように並べる
+  async function placePopups(all) {
+    for (const index of new Set(all.map((a) => a.pageIndex))) {
+      const viewport = (await pdf.getPage(index + 1)).getViewport({ scale: 1 });
+      const { width, height } = viewport;
+      const top = ({ rect }) => Math.min(viewport.convertToViewportPoint(rect[0], rect[1])[1], viewport.convertToViewportPoint(rect[2], rect[3])[1]);
+      const items = all.filter((a) => a.pageIndex === index && a.popup).sort((a, b) => top(a) - top(b));
+      const size = Math.min(80, height / items.length - 4);
+      const tops = stack(items.map((a) => ({ top: top(a), height: size })), { min: 0, max: height, gap: 4 });
+      items.forEach((a, i) => {
+        const [x1, y1] = viewport.convertToPdfPoint(width - 180, tops[i]);
+        const [x2, y2] = viewport.convertToPdfPoint(width, tops[i] + size);
+        a.popup.rect = [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+      });
+    }
+  }
+
   $("#export").onclick = async (e) => {
     const button = e.currentTarget;
     const storage = pdf.annotationStorage;
@@ -514,7 +580,9 @@ async function openEditor(name) {
     button.disabled = true;
     try {
       const adopted = review.comments.filter((c) => !c.suggested);
-      for (const annotation of (await Promise.all(adopted.map(annotations))).flat()) {
+      const all = (await Promise.all(adopted.map(annotations))).flat();
+      await placePopups(all);
+      for (const annotation of all) {
         keys.push(`pdfjs_internal_editor_${keys.length}`); // PDF.jsが保存する注釈の目印
         storage.setValue(keys.at(-1), annotation);
       }
