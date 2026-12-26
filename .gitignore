@@ -1,0 +1,19 @@
+# 利用者のデータ（論文・コメント・AIアカウント）。公開しない
+*.pdf
+*.review.json
+accounts.json
+.env
+.env.*
+/PaperCheck/
+
+# ビルドで作られるもの
+/PaperCheck.app/
+__pycache__/
+*.pyc
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/

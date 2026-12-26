@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111113">
+<title>PaperCheck</title>
+<script src="/static/theme.js"></script>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/vendor/pdfjs/pdf_viewer.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<main id="home" hidden>
+  <button class="icon theme-toggle" title="黒／白を切り替え" aria-label="配色の黒／白を切り替え"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  <h1>PaperCheck</h1>
+  <label id="drop">
+    <input type="file" id="file" accept=".pdf,application/pdf">
+    <span>PDFをここにドロップ、またはクリックして選択</span>
+  </label>
+  <ul id="papers"></ul>
+</main>
+
+<div id="editor" hidden>
+  <header>
+    <a href="/" title="論文一覧へ戻る" aria-label="論文一覧へ戻る"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg></a>
+    <span id="name"></span>
+    <span id="status" role="status"></span>
+    <input type="search" id="find" placeholder="検索" aria-label="PDF内を検索">
+    <span id="matches"></span>
+    <span class="rule"></span>
+    <button class="icon" id="zoom-out" title="縮小" aria-label="縮小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
+    <button class="icon" id="zoom-fit" title="幅に合わせる" aria-label="幅に合わせる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12M17 4v12M6 10h8M8 7.5 5.5 10 8 12.5M12 7.5l2.5 2.5-2.5 2.5"/></svg></button>
+    <button class="icon" id="zoom-in" title="拡大" aria-label="拡大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button>
+    <button class="icon theme-toggle" title="黒／白を切り替え" aria-label="配色の黒／白を切り替え"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+    <span class="rule"></span>
+    <button id="area" aria-pressed="false" title="図や数式をドラッグで囲む">範囲を囲む</button>
+    <button id="ai-open">AIで誤字確認</button>
+    <button id="export" class="primary" title="コメント付きのPDFを保存">PDF出力</button>
+  </header>
+  <div id="stage">
+    <div id="container"><div id="viewer" class="pdfViewer"></div></div>
+  </div>
+  <div id="splitter" role="separator" aria-orientation="vertical" aria-label="コメント欄の幅" tabindex="0" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
+  <aside>
+    <p id="suggestions" hidden><span></span> <button class="link">順に確認する</button></p>
+    <div id="comments"></div>
+    <p id="empty">本文を選択すると、マーカーとコメントを付けられます。</p>
+  </aside>
+</div>
+
+<div id="picker" hidden>
+  <button data-kind="major">Major <kbd>1</kbd></button>
+  <button data-kind="minor">Minor <kbd>2</kbd></button>
+</div>
+
+<div id="toast" role="alert" hidden><span></span><button hidden>元に戻す</button></div>
+
+<dialog id="ai">
+  <h2>AIで誤字脱字を確認</h2>
+  <section>
+    <label><input type="radio" name="provider" value="chatgpt"> ChatGPT</label>
+    <div data-off="chatgpt">
+      <p>お使いのChatGPTプランの範囲で利用します。</p>
+      <button id="chatgpt-login" data-oai-siwc-button>Continue with ChatGPT</button>
+      <button id="chatgpt-new" class="link">別のアカウント</button>
+    </div>
+    <div data-on="chatgpt">
+      <p><span id="chatgpt-email"></span>（Using ChatGPT plan）
+        <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener">Manage usage</a>
+        <button class="link" data-disconnect="chatgpt">サインアウト</button></p>
+    </div>
+  </section>
+  <section>
+    <label><input type="radio" name="provider" value="claude"> Claude</label>
+    <form data-off="claude" id="claude-form">
+      <p>ご自身のAPIキーを使います。料金はキーの持ち主に請求されます。
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">キーを取得</a></p>
+      <input type="password" id="claude-key" placeholder="sk-ant-…" autocomplete="off" aria-label="ClaudeのAPIキー">
+      <button>登録</button>
+    </form>
+    <div data-on="claude"><p>APIキー登録済み <button class="link" data-disconnect="claude">削除</button></p></div>
+  </section>
+  <p id="ai-error" role="alert"></p>
+  <label class="consent"><input type="checkbox" id="ai-consent">
+    <span>この論文の本文を、選んだAIのサービスへ送信します。査読中の原稿は、AIへの入力が禁じられていることがあります。投稿先の規定で認められていることを確認しました。</span></label>
+  <footer>
+    <span></span>
+    <button id="ai-close">閉じる</button>
+    <button id="ai-start" class="primary">確認を始める</button>
+  </footer>
+</dialog>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
