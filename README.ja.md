@@ -13,7 +13,7 @@
 ---
 
 <details>
-<summary><b>macOS</b></summary>
+<summary><b>macOS</b> 13 以降</summary>
 <br>
 
 **1.** 開発ツールを入れる（入っていれば次へ）
@@ -37,7 +37,7 @@ open /Applications/PaperCheck.app
 ---
 
 <details>
-<summary><b>Windows</b></summary>
+<summary><b>Windows</b> 10 / 11</summary>
 <br>
 
 **1.** PowerShellで、GitとPythonを入れる（入っていれば次へ）
@@ -62,7 +62,7 @@ cd PaperCheck
 ---
 
 <details>
-<summary><b>Ubuntu</b></summary>
+<summary><b>Ubuntu</b> 22.04 以降</summary>
 <br>
 
 **1.** PaperCheckを入れる

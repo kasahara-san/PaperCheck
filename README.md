@@ -13,7 +13,7 @@ Open your OS below and paste the commands into a terminal, in order.
 ---
 
 <details>
-<summary><b>macOS</b></summary>
+<summary><b>macOS</b> 13+</summary>
 <br>
 
 **1.** Install the developer tools (skip if you have them)
@@ -37,7 +37,7 @@ open /Applications/PaperCheck.app
 ---
 
 <details>
-<summary><b>Windows</b></summary>
+<summary><b>Windows</b> 10 / 11</summary>
 <br>
 
 **1.** In PowerShell, install Git and Python (skip if you have them)
@@ -62,7 +62,7 @@ cd PaperCheck
 ---
 
 <details>
-<summary><b>Ubuntu</b></summary>
+<summary><b>Ubuntu</b> 22.04+</summary>
 <br>
 
 **1.** Install PaperCheck
