@@ -1,22 +1,28 @@
 <div align="center">
 
-# PaperCheck
+**English** | [日本語](README.ja.md)
 
-**論文PDFに線を引いて、その場でコメント。**
-
-<img src="docs/demo.gif" width="960" alt="PaperCheckの紹介動画">
+<img src="docs/demo.gif" width="960" alt="PaperCheck in 15 seconds">
 
 </div>
 
-## インストール
+## Install
 
-ターミナルを開いて、上から順に貼り付けます。
+Open your OS below and paste the commands into a terminal, in order.
 
-### macOS
+---
+
+<details>
+<summary><b>macOS</b></summary>
+<br>
+
+**1.** Install the developer tools (skip if you have them)
 
 ```sh
-xcode-select --install   # 入っていればエラーが出るので、そのまま次へ
+xcode-select --install
 ```
+
+**2.** Install and open PaperCheck
 
 ```sh
 git clone https://github.com/kasahara-san/PaperCheck.git
@@ -26,14 +32,22 @@ mv PaperCheck.app /Applications/
 open /Applications/PaperCheck.app
 ```
 
-### Windows（PowerShell）
+</details>
+
+---
+
+<details>
+<summary><b>Windows</b></summary>
+<br>
+
+**1.** In PowerShell, install Git and Python (skip if you have them)
 
 ```powershell
 winget install Git.Git
 winget install Python.Python.3.13
 ```
 
-PowerShellを開き直して、
+**2.** Reopen PowerShell and install PaperCheck
 
 ```powershell
 git clone https://github.com/kasahara-san/PaperCheck.git
@@ -41,9 +55,17 @@ cd PaperCheck
 .\app\install-windows.bat
 ```
 
-スタートメニューから **PaperCheck** を開きます。
+**3.** Open it from the Start menu
 
-### Ubuntu
+</details>
+
+---
+
+<details>
+<summary><b>Ubuntu</b></summary>
+<br>
+
+**1.** Install PaperCheck
 
 ```sh
 sudo apt install -y git python3
@@ -52,6 +74,10 @@ cd PaperCheck
 sh app/install-ubuntu.sh
 ```
 
-アプリ一覧から **PaperCheck** を開きます。
+**2.** Open it from the app list
 
-<sub>[MIT License](LICENSE)・無保証。使用による損害について、開発者は責任を負いません。</sub>
+</details>
+
+---
+
+<sub>[MIT License](LICENSE) · No warranty. The developers are not liable for any damage arising from its use.</sub>

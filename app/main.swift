@@ -3,7 +3,7 @@ import AppKit
 import WebKit
 
 // 画面で言語を切り替えると、ここも変わる（static/lang.js）
-var japanese = Locale.preferredLanguages.first?.hasPrefix("ja") ?? false
+var japanese = false
 func tr(_ ja: String, _ en: String) -> String { japanese ? ja : en }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {

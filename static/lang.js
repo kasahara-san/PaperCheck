@@ -1,7 +1,7 @@
-// 表示言語（日本語／英語）。日本語の文をそのままキーにして、英訳をen.jsonから引く。
+// 表示言語。標準は英語で、日本語に切り替えられる。日本語の文をそのままキーにして、英訳をen.jsonから引く。
 const en = await (await fetch("/static/en.json")).json();
 const saved = document.cookie.match(/(?:^|; )papercheck_lang=(ja|en)/)?.[1];
-let lang = saved ?? (navigator.language.startsWith("ja") ? "ja" : "en");
+let lang = saved ?? "en";
 
 // サーバーからは、{path} などに値の入った文が届く。型に当てはめて訳し、値を戻す
 const templates = Object.entries(en).filter(([ja]) => ja.includes("{")).map(([ja, text]) => {
