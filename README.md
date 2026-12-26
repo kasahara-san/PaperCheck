@@ -10,12 +10,48 @@
 
 ## インストール
 
-| | |
-|---|---|
-| **macOS** | `./app/build-mac.sh` |
-| **Windows** | `app\install-windows.bat` |
-| **Ubuntu** | `sh app/install-ubuntu.sh` |
+ターミナルを開いて、上から順に貼り付けます。
 
-Python 3.8以降が必要です。
+### macOS
+
+```sh
+xcode-select --install   # 入っていればエラーが出るので、そのまま次へ
+```
+
+```sh
+git clone https://github.com/kasahara-san/PaperCheck.git
+cd PaperCheck
+./app/build-mac.sh
+mv PaperCheck.app /Applications/
+open /Applications/PaperCheck.app
+```
+
+### Windows（PowerShell）
+
+```powershell
+winget install Git.Git
+winget install Python.Python.3.13
+```
+
+PowerShellを開き直して、
+
+```powershell
+git clone https://github.com/kasahara-san/PaperCheck.git
+cd PaperCheck
+.\app\install-windows.bat
+```
+
+スタートメニューから **PaperCheck** を開きます。
+
+### Ubuntu
+
+```sh
+sudo apt install -y git python3
+git clone https://github.com/kasahara-san/PaperCheck.git
+cd PaperCheck
+sh app/install-ubuntu.sh
+```
+
+アプリ一覧から **PaperCheck** を開きます。
 
 <sub>[MIT License](LICENSE)・無保証。使用による損害について、開発者は責任を負いません。</sub>
