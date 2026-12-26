@@ -13,6 +13,7 @@
 <body>
 
 <main id="home" hidden>
+  <button class="lang-toggle" aria-label="English / 日本語">English</button>
   <button class="icon theme-toggle" title="黒／白を切り替え" aria-label="配色の黒／白を切り替え"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
   <h1>PaperCheck</h1>
   <label id="drop">
@@ -33,6 +34,7 @@
     <button class="icon" id="zoom-out" title="縮小" aria-label="縮小"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg></button>
     <button class="icon" id="zoom-fit" title="幅に合わせる" aria-label="幅に合わせる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4v12M17 4v12M6 10h8M8 7.5 5.5 10 8 12.5M12 7.5l2.5 2.5-2.5 2.5"/></svg></button>
     <button class="icon" id="zoom-in" title="拡大" aria-label="拡大"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10M10 5v10"/></svg></button>
+    <button class="lang-toggle" aria-label="English / 日本語">English</button>
     <button class="icon theme-toggle" title="黒／白を切り替え" aria-label="配色の黒／白を切り替え"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
     <span class="rule"></span>
     <button id="area" aria-pressed="false" title="図や数式をドラッグで囲む">範囲を囲む</button>
@@ -50,10 +52,7 @@
   </aside>
 </div>
 
-<div id="picker" hidden>
-  <button data-kind="major">Major <kbd>1</kbd></button>
-  <button data-kind="minor">Minor <kbd>2</kbd></button>
-</div>
+<div id="picker" hidden><button><span>コメント</span> <kbd>Enter</kbd></button></div>
 
 <div id="toast" role="alert" hidden><span></span><button hidden>元に戻す</button></div>
 

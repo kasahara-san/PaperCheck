@@ -2,7 +2,11 @@
 import AppKit
 import WebKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+// 画面で言語を切り替えると、ここも変わる（static/lang.js）
+var japanese = Locale.preferredLanguages.first?.hasPrefix("ja") ?? false
+func tr(_ ja: String, _ en: String) -> String { japanese ? ja : en }
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandler {
     private let server = Process()
     private let serverInput = Pipe() // アプリが落ちると閉じ、サーバーも終了する
     private var window: NSWindow!
@@ -11,7 +15,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private var downloads: [ObjectIdentifier: (temporary: URL, destination: URL)] = [:]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        webView = WKWebView(frame: .zero)
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(self, name: "language")
+        webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         window = NSWindow(
@@ -36,10 +42,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         startServer()
     }
 
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        japanese = message.body as? String == "ja"
+        NSApp.mainMenu = buildMenu()
+    }
+
     private func startServer() {
         let candidates = ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/Library/Developer/CommandLineTools/usr/bin/python3", "/Applications/Xcode.app/Contents/Developer/usr/bin/python3"]
         guard let python = candidates.first(where: FileManager.default.isExecutableFile(atPath:)) else {
-            return fail("Python 3が見つかりません", "ターミナルで xcode-select --install を実行してから、開き直してください。")
+            return fail(tr("Python 3が見つかりません", "Python 3 was not found"), tr("ターミナルで xcode-select --install を実行してから、開き直してください。", "Run xcode-select --install in Terminal, then open PaperCheck again."))
         }
         let script = Bundle.main.resourceURL!.appendingPathComponent("papercheck.py").path
         let output = Pipe()
@@ -50,14 +61,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         server.standardInput = serverInput
         server.standardOutput = output
         do { try server.run() } catch {
-            return fail("起動できませんでした", error.localizedDescription)
+            return fail(tr("起動できませんでした", "PaperCheck could not start"), error.localizedDescription)
         }
         DispatchQueue.global().async {
             let text = String(decoding: output.fileHandleForReading.availableData, as: UTF8.self)
             let address = text.range(of: #"http://127\.0\.0\.1:\d+/"#, options: .regularExpression).map { String(text[$0]) }
             DispatchQueue.main.async {
                 guard let address, let url = URL(string: address) else {
-                    return self.fail("起動できませんでした", "サーバーが応答しません。")
+                    return self.fail(tr("起動できませんでした", "PaperCheck could not start"), tr("サーバーが応答しません。", "The server is not responding."))
                 }
                 self.webView.load(URLRequest(url: url))
             }
@@ -81,9 +92,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             if case .success(let value) = result { saved = value as? Bool ?? true }
             if !saved {
                 let alert = NSAlert()
-                alert.messageText = "保存できていない変更があります"
-                alert.addButton(withTitle: "戻る")
-                alert.addButton(withTitle: "破棄して終了")
+                alert.messageText = tr("保存できていない変更があります", "Some changes have not been saved")
+                alert.addButton(withTitle: tr("戻る", "Go Back"))
+                alert.addButton(withTitle: tr("破棄して終了", "Discard and Quit"))
                 saved = alert.runModal() == .alertSecondButtonReturn
                 if !saved { self.window.makeKeyAndOrderFront(nil) }
             }
@@ -143,7 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     private func saveFailed(_ error: Error) {
         let alert = NSAlert()
-        alert.messageText = "PDFを保存できませんでした"
+        alert.messageText = tr("PDFを保存できませんでした", "The PDF could not be saved")
         alert.informativeText = error.localizedDescription
         alert.beginSheetModal(for: window)
     }
@@ -163,16 +174,16 @@ func buildMenu() -> NSMenu {
         menu.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = submenu
     }
     add("PaperCheck", [
-        ("PaperCheckを隠す", #selector(NSApplication.hide(_:)), "h"),
-        ("PaperCheckを終了", #selector(NSApplication.terminate(_:)), "q"),
+        (tr("PaperCheckを隠す", "Hide PaperCheck"), #selector(NSApplication.hide(_:)), "h"),
+        (tr("PaperCheckを終了", "Quit PaperCheck"), #selector(NSApplication.terminate(_:)), "q"),
     ])
-    add("編集", [
-        ("取り消す", Selector(("undo:")), "z"), ("やり直す", Selector(("redo:")), "Z"),
-        ("カット", #selector(NSText.cut(_:)), "x"), ("コピー", #selector(NSText.copy(_:)), "c"),
-        ("ペースト", #selector(NSText.paste(_:)), "v"), ("すべてを選択", #selector(NSText.selectAll(_:)), "a"),
+    add(tr("編集", "Edit"), [
+        (tr("取り消す", "Undo"), Selector(("undo:")), "z"), (tr("やり直す", "Redo"), Selector(("redo:")), "Z"),
+        (tr("カット", "Cut"), #selector(NSText.cut(_:)), "x"), (tr("コピー", "Copy"), #selector(NSText.copy(_:)), "c"),
+        (tr("ペースト", "Paste"), #selector(NSText.paste(_:)), "v"), (tr("すべてを選択", "Select All"), #selector(NSText.selectAll(_:)), "a"),
     ])
-    add("ウインドウ", [
-        ("しまう", #selector(NSWindow.performMiniaturize(_:)), "m"), ("閉じる", #selector(NSWindow.performClose(_:)), "w"),
+    add(tr("ウインドウ", "Window"), [
+        (tr("しまう", "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m"), (tr("閉じる", "Close"), #selector(NSWindow.performClose(_:)), "w"),
     ])
     return menu
 }

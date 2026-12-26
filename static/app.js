@@ -1,3 +1,5 @@
+import { t } from "/static/lang.js";
+
 const $ = (selector) => document.querySelector(selector);
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -8,7 +10,7 @@ const el = (tag, props = {}, ...children) => {
 async function api(path, options) {
   const response = await fetch(path, options);
   const data = await response.json();
-  if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(t(data.error)), { status: response.status });
   return data;
 }
 
@@ -28,7 +30,7 @@ document.querySelectorAll(".theme-toggle").forEach((button) => {
 });
 
 const paper = new URLSearchParams(location.search).get("p");
-if (paper) openEditor(paper).catch((e) => toast(`開けませんでした: ${e.message}`));
+if (paper) openEditor(paper).catch((e) => toast(t("開けませんでした: {message}", e)));
 else openHome().catch((e) => toast(e.message));
 
 // ---- 論文一覧 ----
@@ -53,10 +55,13 @@ async function openHome() {
     add(e.dataTransfer.files[0]);
   });
 
-  for (const p of await api("/api/papers")) {
-    const count = p.comments === null ? "査読データを読めません" : p.comments ? `コメント ${p.comments}` : "";
-    $("#papers").append(el("li", {}, el("a", { href: link(p.name) }, p.name, el("small", {}, count))));
-  }
+  const papers = await api("/api/papers");
+  const render = () => $("#papers").replaceChildren(...papers.map((p) => {
+    const count = p.comments === null ? t("査読データを読めません") : p.comments ? t("コメント {n}", { n: p.comments }) : "";
+    return el("li", {}, el("a", { href: link(p.name) }, p.name, el("small", {}, count)));
+  }));
+  render();
+  addEventListener("langchange", render);
 }
 
 // ---- 編集画面 ----
@@ -97,7 +102,7 @@ async function openEditor(name) {
 
   const container = $("#container");
   let active = null; // 選択中のコメントのid
-  let draft = null;  // Major/Minorを選ぶ前の範囲
+  let draft = null;  // コメントを付ける前の範囲
 
   // -- 保存 --
 
@@ -135,8 +140,10 @@ async function openEditor(name) {
     if (dirty && !blocked && !$("#status").classList.contains("error")) save();
   }
 
+  let statusText = "";
   function status(text, error = false) {
-    $("#status").textContent = text;
+    statusText = text;
+    $("#status").textContent = t(text);
     $("#status").classList.toggle("error", error);
   }
 
@@ -203,7 +210,7 @@ async function openEditor(name) {
       layer.append(mark);
     };
     for (const c of review.comments) {
-      const className = `${c.suggested ? "suggested" : c.kind}${c.quote ? "" : " region"}${c.id === active ? " active" : ""}`;
+      const className = `${c.suggested ? "suggested" : "note"}${c.quote ? "" : " region"}${c.id === active ? " active" : ""}`;
       for (const r of c.rects) if (r.page === page) add(r, className);
     }
     if (draft && !draft.quote) for (const r of draft.rects) if (r.page === page) add(r, "draft");
@@ -263,7 +270,7 @@ async function openEditor(name) {
     .replace(/([\u3000-\u9fff\uff00-\uffef])\s*\n\s*(?=[\u3000-\u9fff\uff00-\uffef])/g, "$1")
     .replace(/\s+/g, " ").trim();
 
-  // -- 範囲を選ぶ → Major/Minorを選ぶ --
+  // -- 範囲を選ぶ → コメントを付ける --
 
   function showPicker(next, x, y) {
     draft = next;
@@ -288,9 +295,9 @@ async function openEditor(name) {
     return id;
   }
 
-  function addComment(kind) {
+  function addComment() {
     if (!draft) return;
-    const id = insert({ kind, quote: draft.quote, rects: draft.rects, text: "" });
+    const id = insert({ quote: draft.quote, rects: draft.rects, text: "" });
     active = id;
     getSelection().removeAllRanges();
     closePicker();
@@ -301,7 +308,7 @@ async function openEditor(name) {
   }
 
   $("#picker").onpointerdown = (e) => e.preventDefault(); // 本文の選択を保つ
-  $("#picker").onclick = (e) => addComment(e.target.closest("button")?.dataset.kind ?? "minor");
+  $("#picker").onclick = () => addComment();
 
   function setAreaMode(on) {
     container.classList.toggle("area", on);
@@ -400,22 +407,13 @@ async function openEditor(name) {
 
   function renderComments() {
     $("#comments").replaceChildren(...review.comments.map((c) => {
-      const label = c.kind === "major" ? "Major" : "Minor";
-      const kind = el("button", { className: "kind", title: "Major / Minorを切り替え" }, label);
-      kind.onclick = () => {
-        c.kind = c.kind === "major" ? "minor" : "major";
-        renderComments();
-        redraw();
-        changed();
-        $(`#c-${c.id} .kind`).focus();
-      };
-      const remove = el("button", { className: "delete", title: "削除", ariaLabel: "削除" }, "✕");
+      const remove = el("button", { className: "delete", title: t("削除"), ariaLabel: t("削除") }, "✕");
       remove.onclick = () => {
         const index = review.comments.indexOf(c);
         const update = () => { renderComments(); redraw(); changed(); };
         review.comments.splice(index, 1);
         update();
-        toast("コメントを削除しました", () => { review.comments.splice(index, 0, c); update(); });
+        toast(t("コメントを削除しました"), () => { review.comments.splice(index, 0, c); update(); });
       };
       const decide = (adopted) => {
         const index = review.comments.indexOf(c);
@@ -423,25 +421,25 @@ async function openEditor(name) {
         if (adopted) delete c.suggested;
         else review.comments.splice(index, 1);
         update();
-        toast(adopted ? "コメントに追加しました" : "候補を却下しました", () => {
+        toast(t(adopted ? "コメントに追加しました" : "候補を却下しました"), () => {
           if (adopted) c.suggested = true;
           else review.comments.splice(index, 0, c);
           update();
         });
         showSuggestion(index);
       };
-      const quote = el("blockquote", { title: "この箇所へ移動" }, c.quote || "（囲んだ範囲）");
+      const quote = el("blockquote", { title: t("この箇所へ移動") }, c.quote || t("（囲んだ範囲）"));
       quote.onclick = () => reveal(c);
-      const text = el("textarea", { value: c.text, rows: 1, placeholder: "コメント", ariaLabel: "コメント" });
+      const text = el("textarea", { value: c.text, rows: 1, placeholder: t("コメント"), ariaLabel: t("コメント") });
       text.onfocus = () => { if (c.suggested) reveal(c); else activate(c.id); };
       text.oninput = () => { c.text = text.value; fit(text); changed(); };
       const page = `p. ${c.rects[0].page}`;
-      const card = el("article", { id: `c-${c.id}`, className: `card ${c.suggested ? "suggested" : c.kind}${c.id === active ? " active" : ""}` });
+      const card = el("article", { id: `c-${c.id}`, className: `card${c.suggested ? " suggested" : ""}${c.id === active ? " active" : ""}` });
       if (c.suggested) {
-        const reject = el("button", { className: "reject", onclick: () => decide(false) }, "却下");
-        const adopt = el("button", { className: "adopt", onclick: () => decide(true) }, "採用");
-        card.append(el("div", {}, `AIの候補　${page}`), quote, text, el("div", { className: "decide" }, "コメントに追加しますか？", reject, adopt));
-      } else card.append(el("div", {}, kind, page, remove), quote, text);
+        const reject = el("button", { className: "reject", onclick: () => decide(false) }, t("却下"));
+        const adopt = el("button", { className: "adopt", onclick: () => decide(true) }, t("採用"));
+        card.append(el("div", {}, `${t("AIの候補")}　${page}`), quote, text, el("div", { className: "decide" }, t("コメントに追加しますか？"), reject, adopt));
+      } else card.append(el("div", {}, page, remove), quote, text);
       card.onclick = (e) => { if (!e.target.closest("button, textarea, blockquote")) reveal(c); };
       return card;
     }));
@@ -449,7 +447,7 @@ async function openEditor(name) {
     $("#empty").hidden = review.comments.length > 0;
     const waiting = review.comments.filter((c) => c.suggested).length;
     $("#suggestions").hidden = !waiting;
-    $("#suggestions span").textContent = `AIの候補が${waiting}件あります。採用したものだけがコメントになります。`;
+    $("#suggestions span").textContent = t("AIの候補が{n}件あります。採用したものだけがコメントになります。", { n: waiting });
   }
 
   // 次に判断する候補を、紙面とコメント欄の両方で見せる
@@ -462,12 +460,15 @@ async function openEditor(name) {
   $("#suggestions button").onclick = () => showSuggestion();
 
   renderComments();
+  addEventListener("langchange", () => {
+    $("#status").textContent = t(statusText);
+    renderComments();
+  });
 
   // -- PDF出力 --
 
   // 1つのコメントを、PDFの標準の注釈にする。文字はハイライト、囲んだ範囲は枠線で表す
   async function annotations(c) {
-    const color = c.kind === "major" ? [255, 120, 100] : [255, 214, 60];
     const pages = [...new Set(c.rects.map((r) => r.page))];
     return Promise.all(pages.map(async (number, index) => {
       const viewport = (await pdf.getPage(number)).getViewport({ scale: 1 });
@@ -482,15 +483,14 @@ async function openEditor(name) {
       const corners = rects.map((r) => [at(r.x, r.y), at(r.x + r.w, r.y), at(r.x + r.w, r.y + r.h), at(r.x, r.y + r.h)]);
       const xs = corners.flat().map(([x]) => x), ys = corners.flat().map(([, y]) => y);
       const rect = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1];
-      const label = c.kind === "major" ? "Major" : "Minor";
       const common = {
         pageIndex: number - 1, rect, rotation: 0, date: new Date(), user: "Reviewer",
         // ページをまたぐときは、最初のページにだけ本文を付ける
-        popup: index ? null : { contents: `[${label}] ${c.text.trim()}`.trim(), rect: [rect[2], rect[3] - 100, rect[2] + 200, rect[3]] },
+        popup: index || !c.text.trim() ? null : { contents: c.text.trim(), rect: [rect[2], rect[3] - 100, rect[2] + 200, rect[3]] },
       };
       if (c.quote) {
         return {
-          ...common, annotationType: pdfjs.AnnotationEditorType.HIGHLIGHT, color, opacity: 0.5,
+          ...common, annotationType: pdfjs.AnnotationEditorType.HIGHLIGHT, color: [255, 214, 60], opacity: 0.5,
           quadPoints: corners.flatMap(([a, b, d, e]) => [...a, ...b, ...e, ...d]),
           outlines: corners.map((points) => points.flat()),
         };
@@ -498,7 +498,7 @@ async function openEditor(name) {
       const loop = [...corners[0], corners[0][0]];
       return {
         ...common, annotationType: pdfjs.AnnotationEditorType.INK, thickness: 1.5, opacity: 1,
-        color: c.kind === "major" ? [224, 80, 63] : [201, 151, 0],
+        color: [201, 151, 0],
         paths: {
           points: [loop.flat()],
           lines: [loop.flatMap((point) => [NaN, NaN, NaN, NaN, ...point])],
@@ -521,10 +521,10 @@ async function openEditor(name) {
       const url = URL.createObjectURL(new Blob([await pdf.saveDocument()], { type: "application/pdf" }));
       el("a", { href: url, download: name.replace(/\.pdf$/i, "_commented.pdf") }).click();
       const waiting = review.comments.length - adopted.length;
-      if (waiting) toast(`未採用のAI候補${waiting}件は、PDFに含まれません`);
+      if (waiting) toast(t("未採用のAI候補{n}件は、PDFに含まれません", { n: waiting }));
       setTimeout(() => URL.revokeObjectURL(url), 600000); // 保存先を選んでいる間は残す
     } catch (error) {
-      toast(`PDFを出力できませんでした: ${error.message}`);
+      toast(t("PDFを出力できませんでした: {message}", error));
     } finally {
       keys.forEach((key) => storage.remove(key));
       button.disabled = false;
@@ -598,9 +598,9 @@ async function openEditor(name) {
     } else if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
       closePicker();
       setAreaMode(false);
-    } else if (draft && !drag && (e.key === "1" || e.key === "2") && !e.target.closest("input, textarea")) {
+    } else if (draft && !drag && e.key === "Enter" && !e.target.closest("input, textarea")) {
       e.preventDefault();
-      addComment(e.key === "1" ? "major" : "minor");
+      addComment();
     }
   });
 
@@ -632,14 +632,14 @@ async function openEditor(name) {
       const first = state.claude.connected && !state.chatgpt.connected ? "claude" : "chatgpt";
       aiDialog.querySelector(`[value="${first}"]`).checked = true;
     }
-    $("#chatgpt-email").textContent = state.chatgpt.email ?? "接続済み";
-    $("#chatgpt-login").textContent = state.chatgpt.pending ? "ブラウザでログインしてください…" : "Continue with ChatGPT";
+    $("#chatgpt-email").textContent = state.chatgpt.email ?? t("接続済み");
+    $("#chatgpt-login").textContent = state.chatgpt.pending ? t("ブラウザでログインしてください…") : "Continue with ChatGPT";
     $("#chatgpt-new").hidden = !state.chatgpt.email;
-    if (state.chatgpt.error) $("#ai-error").textContent = state.chatgpt.error;
+    if (state.chatgpt.error) $("#ai-error").textContent = t(state.chatgpt.error);
     const running = state.job?.status === "running";
-    $("#ai-open").textContent = running && state.job.paper === name ? "AIが確認中…" : "AIで誤字確認";
+    $("#ai-open").textContent = t(running && state.job.paper === name ? "AIが確認中…" : "AIで誤字確認");
     $("#ai-start").disabled = running || !$("#ai-consent").checked || !state[provider()].connected;
-    if (signedIn) toast("ChatGPTプランを使用します。使用量はChatGPTの設定で管理できます");
+    if (signedIn) toast(t("ChatGPTプランを使用します。使用量はChatGPTの設定で管理できます"));
   }
 
   // ログイン待ちと確認中だけ、状態を見に行く
@@ -652,7 +652,7 @@ async function openEditor(name) {
         const { job, chatgpt } = accounts;
         if (job?.paper === name && job.status !== "running") {
           if (job.status === "done") await addFindings(job.findings);
-          else toast(job.error);
+          else toast(t(job.error));
           showAccounts(await post("clear"));
         }
         if (!chatgpt.pending && accounts.job?.status !== "running") break;
@@ -697,10 +697,10 @@ async function openEditor(name) {
       const { items } = await (await pdf.getPage(n)).getTextContent();
       pages.push(items.map((item) => (item.str ?? "") + (item.hasEOL ? "\n" : "")).join(""));
     }
-    if (!pages.some((page) => page.trim())) throw new Error("文字情報のないPDF（スキャン画像など）は確認できません");
+    if (!pages.some((page) => page.trim())) throw new Error(t("文字情報のないPDF（スキャン画像など）は確認できません"));
     const state = await post("check", { provider: provider(), paper: name, pages });
     aiDialog.close();
-    toast("確認を始めました。査読はそのまま続けられます");
+    toast(t("確認を始めました。査読はそのまま続けられます"));
     return state;
   });
 
@@ -757,7 +757,7 @@ async function openEditor(name) {
         const same = (c) => c.text === text && c.rects[0].page === rects[0].page && Math.abs(c.rects[0].y - rects[0].y) < 0.005;
         if (!rects.length) missing++;
         else if (!review.comments.some(same)) {
-          insert({ kind: "minor", suggested: true, quote: cleanText(quote), rects, text });
+          insert({ suggested: true, quote: cleanText(quote), rects, text });
           added++;
         }
       }
@@ -765,8 +765,11 @@ async function openEditor(name) {
       for (const { root } of layers.values()) root.remove();
     }
     if (added) { renderComments(); redraw(); changed(); await window.flushReview(); }
-    toast(`${added ? `誤字の候補が${added}件あります。右の欄で、採用するか選んでください` : "新しい誤字の候補はありませんでした"}${missing ? `（位置を特定できない${missing}件は除外）` : ""}`);
+    toast((added ? t("誤字の候補が{n}件あります。右の欄で、採用するか選んでください", { n: added }) : t("新しい誤字の候補はありませんでした"))
+      + (missing ? t("（位置を特定できない{n}件は除外）", { n: missing }) : ""));
   }
+
+  addEventListener("langchange", () => { if (accounts.chatgpt) showAccounts(accounts); });
 
   poll(); // 前に始めた確認の続きがあれば受け取る
 }

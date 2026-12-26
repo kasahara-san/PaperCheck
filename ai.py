@@ -247,15 +247,15 @@ class ChatGPT:
                 url = urlsplit(self.path)
                 query = {k: v[0] for k, v in parse_qs(url.query).items()}
                 if url.path != "/auth/callback" or not secrets.compare_digest(query.get("state", "").encode(), state.encode()):
-                    self.reply(404, "無効なアクセスです。")
+                    self.reply(404, "無効なアクセスです。 / Invalid request.")
                     return
                 try:
                     chatgpt.finish(query, account, known, nonce, verifier, redirect)
-                    self.reply(200, "ログインしました。PaperCheckに戻ってください。")
+                    self.reply(200, "ログインしました。PaperCheckに戻ってください。 / Signed in. You can return to PaperCheck.")
                 except (AIError, KeyError, ValueError) as e:
                     e = e if isinstance(e, AIError) else AIError("ChatGPTの応答を読み取れませんでした。やり直してください")
                     chatgpt.error = str(e)
-                    self.reply(400, str(e))
+                    self.reply(400, "ログインできませんでした。PaperCheckの画面を確認してください。 / Sign-in failed. See PaperCheck for details.")
                 finally:
                     self.server.done = True
 

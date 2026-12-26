@@ -5,6 +5,7 @@
 """
 import argparse
 import json
+import locale
 import os
 import re
 import sys
@@ -288,13 +289,18 @@ def exit_with_parent():
     os._exit(0)
 
 
+def say(ja, en):
+    """端末に出す文。画面の文はstatic/en.jsonで訳す。"""
+    return ja if (locale.getlocale()[0] or "").lower().startswith("ja") else en
+
+
 def main():
     if sys.stdout:  # 日本語を表示できない端末でも止まらないように
         sys.stdout.reconfigure(errors="replace")
-    parser = argparse.ArgumentParser(description="査読用PDFエディタ")
-    parser.add_argument("folder", nargs="?", type=Path, default=DEFAULT_FOLDER, help="PDFを置くフォルダ")
+    parser = argparse.ArgumentParser(description=say("査読用PDFエディタ", "PDF editor for peer review"))
+    parser.add_argument("folder", nargs="?", type=Path, default=DEFAULT_FOLDER, help=say("PDFを置くフォルダ", "folder that holds the PDFs"))
     parser.add_argument("--port", type=int, default=PORT)
-    parser.add_argument("--no-browser", action="store_true", help="ブラウザを自動で開かない")
+    parser.add_argument("--no-browser", action="store_true", help=say("ブラウザを自動で開かない", "do not open the browser"))
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
@@ -302,7 +308,7 @@ def main():
     if folder == DEFAULT_FOLDER.resolve():
         folder.mkdir(exist_ok=True)
     if not folder.is_dir():
-        parser.error(f"フォルダがありません: {folder}")
+        parser.error(say(f"フォルダがありません: {folder}", f"no such folder: {folder}"))
 
     Handler.library = Library(folder)
     try:
@@ -310,13 +316,13 @@ def main():
     except OSError:
         url = running_url(args.port, folder)
         if url:
-            print(f"すでに起動しています: {url}")
+            print(say(f"すでに起動しています: {url}", f"Already running: {url}"))
             if not args.no_browser:
                 webbrowser.open(url)
             return
         server = Server(("127.0.0.1", 0), Handler)  # 使用中なら空いている番号
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"PaperCheck: {url}\nフォルダ: {folder}\n終了: Ctrl+C", flush=True)
+    print(say(f"PaperCheck: {url}\nフォルダ: {folder}\n終了: Ctrl+C", f"PaperCheck: {url}\nFolder: {folder}\nQuit: Ctrl+C"), flush=True)
     if args.child:
         threading.Thread(target=exit_with_parent, daemon=True).start()
     elif not args.no_browser:

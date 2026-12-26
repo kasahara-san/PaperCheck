@@ -12,10 +12,12 @@ cat > "$DATA/applications/papercheck.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=PaperCheck
-Comment=査読用PDFエディタ
+Comment=PDF editor for peer review
+Comment[ja]=査読用PDFエディタ
 Exec=python3 "$TARGET/papercheck.py"
 Icon=$TARGET/icon.png
 Terminal=false
 Categories=Office;
 DESKTOP
 echo "登録しました。アプリ一覧から PaperCheck を起動してください。"
+echo "Done. Open PaperCheck from the app list."
