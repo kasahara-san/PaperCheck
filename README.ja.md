@@ -78,6 +78,6 @@ sh app/install-ubuntu.sh
 
 </details>
 
----
+## ライセンス
 
-<sub>[MIT License](LICENSE)・無保証。使用による損害について、開発者は責任を負いません。</sub>
+[MIT License](LICENSE)。無保証です。使用による損害について、開発者は責任を負いません。
